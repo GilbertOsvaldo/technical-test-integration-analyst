@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor User as Customer
+    participant Mobile as Mobile App
+    participant API as API Gateway
+    participant SOA as SOA Integration Layer
+    participant LOS as Loan Origination
+    participant KYC as KYC & Credit Scoring
+    participant CBS as Core Banking
+
+    User->>Mobile: Complete loan form
+    Mobile->>API: POST /loan-applications
+    API->>API: Validate JWT and authorization
+    API->>SOA: Create draft
+    SOA->>LOS: Save application
+    LOS-->>SOA: applicationId + DRAFT
+    SOA-->>API: Draft created
+    API-->>Mobile: 201 Created
+
+    User->>Mobile: Submit application
+    Mobile->>API: POST /loan-applications/{id}/submit
+    API->>SOA: Submit request
+    SOA->>LOS: Validate data and documents
+    LOS->>KYC: Verify identity and assess risk
+    KYC-->>LOS: Verification / scoring result
+    LOS-->>SOA: Accepted for review
+    SOA-->>API: SUBMITTED
+    API-->>Mobile: 202 Accepted
+
+    LOS->>LOS: Decision workflow
+    LOS-->>Mobile: Status update / push notification
+
+    User->>Mobile: Accept active offer
+    Mobile->>API: POST /loan-applications/{id}/accept-offer
+    API->>SOA: Accept offer
+    SOA->>LOS: Record customer acceptance
+    LOS->>CBS: Loan booking and disbursement instruction
+    CBS-->>LOS: Booking/disbursement result
+    LOS-->>Mobile: Final application status

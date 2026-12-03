@@ -1,0 +1,38 @@
+digraph Architecture {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.55", splines=ortho, fontname="DejaVu Sans", label="TARGET INTEGRATION ARCHITECTURE – LOAN APPLICATION", labelloc=t, fontsize=20];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, margin="0.18,0.12", color="#526579", penwidth=1.2];
+  edge [fontname="DejaVu Sans", fontsize=8, color="#526579", penwidth=1.2, arrowsize=0.8];
+
+  mobile [label="MOBILE APPLICATION\nLoan form • Documents • Status", fillcolor="#E8F1FF", color="#3568A8"];
+  gateway [label="API GATEWAY\nJWT • Authorization • Rate limit • Routing", fillcolor="#E8F5ED", color="#39845B"];
+  soa [label="SOA / INTEGRATION LAYER\nOrchestration • Data mapping • Correlation ID", fillcolor="#E8F5ED", color="#39845B"];
+
+  subgraph cluster_services {
+    label="BUSINESS SERVICES"; color="#C8D3DE"; style="rounded,dashed"; fontname="DejaVu Sans"; fontsize=11;
+    los [label="LOAN ORIGINATION\nApplication • Workflow • Decision", fillcolor="#FFF4DF", color="#B47B25"];
+    kyc [label="KYC & CREDIT SCORING\nIdentity verification • Risk assessment", fillcolor="#FFF4DF", color="#B47B25"];
+    docs [label="DOCUMENT SERVICE\nUpload • Validation • Metadata", fillcolor="#FFF4DF", color="#B47B25"];
+    notif [label="NOTIFICATION SERVICE\nPush • Email • SMS (as approved)", fillcolor="#FFF4DF", color="#B47B25"];
+    {rank=same; kyc; docs; notif;}
+  }
+  cbs [label="CORE BANKING SYSTEM\nLoan booking • Disbursement • Transaction reference", fillcolor="#FDECEC", color="#A84A4A"];
+  monitor [label="KIBANA / CENTRALIZED LOGGING\nSearch • Dashboards • Troubleshooting", fillcolor="#F2ECFA", color="#7652A5"];
+  cicd [label="JENKINS / CI-CD\nBuild • Automated tests • Deployment", fillcolor="#F2ECFA", color="#7652A5"];
+  worker [label="SERVICE WORKER – ROLE TO BE CONFIRMED\nBrowser/PWA worker OR backend asynchronous worker", fillcolor="#F5F5F5", color="#777777", style="rounded,dashed,filled"];
+
+  mobile -> gateway [label="HTTPS / REST"];
+  gateway -> soa [label="Authenticated request"];
+  soa -> los [label="Route / orchestrate"];
+  los -> kyc [label="Verify / assess"];
+  los -> docs [label="Check documents"];
+  los -> notif [label="Status event"];
+  los -> cbs [label="Booking / disbursement"];
+  cbs -> los [label="Result / reference", dir=back];
+  soa -> monitor [style=dashed, label="Logs / traces", constraint=false];
+  los -> monitor [style=dashed, constraint=false];
+  cbs -> monitor [style=dashed, constraint=false];
+  cicd -> soa [style=dashed, label="Pipeline", constraint=false];
+  cicd -> los [style=dashed, constraint=false];
+  worker -> mobile [style=dashed, label="If browser/PWA", constraint=false];
+  worker -> soa [style=dashed, label="If backend worker", constraint=false];
+}

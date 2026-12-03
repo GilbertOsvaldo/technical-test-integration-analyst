@@ -1,0 +1,203 @@
+{
+  "info": {
+    "name": "XYZ Fintech - Loan Application API",
+    "description": "Illustrative Postman collection for the Loan Application API. Replace placeholder host, token, and resource identifiers with approved test-environment values.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.xyz-fintech.example/v1"
+    },
+    {
+      "key": "accessToken",
+      "value": "REPLACE_WITH_TEST_ACCESS_TOKEN"
+    },
+    {
+      "key": "productCode",
+      "value": "PL001"
+    },
+    {
+      "key": "applicationId",
+      "value": "REPLACE_AFTER_CREATE"
+    },
+    {
+      "key": "offerId",
+      "value": "OFR-00001"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Get Loan Products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{baseUrl}}/loan-products"
+      },
+      "response": []
+    },
+    {
+      "name": "2. Simulate Loan",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{baseUrl}}/loan-products/{{productCode}}/simulation?amount=10000000&tenorMonths=12"
+      },
+      "response": []
+    },
+    {
+      "name": "3. Create Loan Application Draft",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201 Created', function () { pm.response.to.have.status(201); });",
+              "let body = pm.response.json();",
+              "if (body.data && body.data.applicationId) { pm.collectionVariables.set('applicationId', body.data.applicationId); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productCode\": \"{{productCode}}\",\n  \"requestedAmount\": 10000000,\n  \"tenorMonths\": 12,\n  \"purpose\": \"Kebutuhan pribadi\",\n  \"payoutAccountId\": \"ACC-001\",\n  \"consent\": {\n    \"termsAccepted\": true,\n    \"creditCheckConsent\": true,\n    \"privacyNoticeVersion\": \"1.0\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/loan-applications"
+      },
+      "response": []
+    },
+    {
+      "name": "4. Request Document Upload URL",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"documentType\": \"KTP\",\n  \"fileName\": \"ktp.jpg\",\n  \"contentType\": \"image/jpeg\",\n  \"fileSizeBytes\": 2048000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/loan-applications/{{applicationId}}/documents/upload-url"
+      },
+      "response": []
+    },
+    {
+      "name": "5. Submit Loan Application",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{baseUrl}}/loan-applications/{{applicationId}}/submit"
+      },
+      "response": []
+    },
+    {
+      "name": "6. Get Loan Application Status",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{baseUrl}}/loan-applications/{{applicationId}}"
+      },
+      "response": []
+    },
+    {
+      "name": "7. Accept Loan Offer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"offerId\": \"{{offerId}}\",\n  \"termsVersion\": \"1.0\",\n  \"consentAccepted\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/loan-applications/{{applicationId}}/accept-offer"
+      },
+      "response": []
+    }
+  ]
+}

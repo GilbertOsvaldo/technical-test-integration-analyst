@@ -1,0 +1,36 @@
+digraph Sequence {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.24", ranksep="0.38", splines=ortho, fontname="DejaVu Sans", label="LOAN APPLICATION – END-TO-END INTEGRATION FLOW", labelloc=t, fontsize=19];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=9, margin="0.16,0.10", color="#526579", fillcolor="#F7F9FC"];
+  edge [fontname="DejaVu Sans", fontsize=8, color="#526579", penwidth=1.1, arrowsize=0.75];
+  user [label="CUSTOMER", fillcolor="#E8F1FF", color="#3568A8"];
+  mobile [label="MOBILE APP", fillcolor="#E8F1FF", color="#3568A8"];
+  api [label="API GATEWAY", fillcolor="#E8F5ED", color="#39845B"];
+  soa [label="SOA / INTEGRATION", fillcolor="#E8F5ED", color="#39845B"];
+  los [label="LOAN ORIGINATION", fillcolor="#FFF4DF", color="#B47B25"];
+  kyc [label="KYC & CREDIT SCORING", fillcolor="#FFF4DF", color="#B47B25"];
+  cbs [label="CORE BANKING", fillcolor="#FDECEC", color="#A84A4A"];
+  {rank=same; user; mobile; api; soa; los; kyc; cbs;}
+  user -> mobile [label="1. Enter loan details", constraint=false];
+  mobile -> api [label="2. POST /loan-applications", constraint=false];
+  api -> soa [label="3. Validate token; route", constraint=false];
+  soa -> los [label="4. Create draft", constraint=false];
+  los -> soa [label="5. applicationId + DRAFT", constraint=false];
+  soa -> api [label="6. Draft created", constraint=false];
+  api -> mobile [label="7. 201 Created", constraint=false];
+  user -> mobile [label="8. Submit application", style=dashed, constraint=false];
+  mobile -> api [label="9. POST /{id}/submit", style=dashed, constraint=false];
+  api -> soa [label="10. Forward submit", style=dashed, constraint=false];
+  soa -> los [label="11. Validate documents/data", style=dashed, constraint=false];
+  los -> kyc [label="12. Verify identity / assess risk", style=dashed, constraint=false];
+  kyc -> los [label="13. Verification result", style=dashed, constraint=false];
+  los -> soa [label="14. SUBMITTED / UNDER_REVIEW", style=dashed, constraint=false];
+  soa -> api [label="15. Accepted for processing", style=dashed, constraint=false];
+  api -> mobile [label="16. 202 Accepted", style=dashed, constraint=false];
+  user -> mobile [label="17. Accept approved offer", color="#39845B", constraint=false];
+  mobile -> api [label="18. POST /accept-offer", color="#39845B", constraint=false];
+  api -> soa [label="19. Accept offer", color="#39845B", constraint=false];
+  soa -> los [label="20. Record acceptance", color="#39845B", constraint=false];
+  los -> cbs [label="21. Loan booking / disbursement", color="#A84A4A", constraint=false];
+  cbs -> los [label="22. Result + transaction reference", color="#A84A4A", constraint=false];
+  los -> mobile [label="23. Final status after confirmation", color="#39845B", constraint=false];
+}

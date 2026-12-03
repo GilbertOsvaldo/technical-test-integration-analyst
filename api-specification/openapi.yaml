@@ -1,0 +1,663 @@
+openapi: 3.1.0
+info:
+  title: XYZ Fintech Loan Application API
+  version: 1.0.0
+  description: >-
+    Illustrative REST API contract for an online loan application journey.
+    Domain rules, sample data, and the base URL are placeholders for this technical test.
+servers:
+  - url: https://api.xyz-fintech.example/v1
+    description: Example server - replace with the approved environment URL.
+security:
+  - BearerAuth: []
+tags:
+  - name: Loan Products
+  - name: Loan Applications
+paths:
+  /loan-products:
+    get:
+      tags: [Loan Products]
+      summary: Get available loan products
+      operationId: getLoanProducts
+      responses:
+        '200':
+          description: Loan products retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanProductListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /loan-products/{productCode}/simulation:
+    get:
+      tags: [Loan Products]
+      summary: Simulate a loan installment
+      operationId: simulateLoan
+      parameters:
+        - name: productCode
+          in: path
+          required: true
+          description: Product code to be simulated.
+          schema:
+            type: string
+            minLength: 1
+        - name: amount
+          in: query
+          required: true
+          description: Requested principal amount in IDR.
+          schema:
+            type: integer
+            minimum: 1
+        - name: tenorMonths
+          in: query
+          required: true
+          description: Loan tenor in months.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Loan simulation generated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanSimulationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BusinessValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /loan-applications:
+    post:
+      tags: [Loan Applications]
+      summary: Create a loan application draft
+      operationId: createLoanApplication
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLoanApplicationRequest'
+            example:
+              productCode: PL001
+              requestedAmount: 10000000
+              tenorMonths: 12
+              purpose: Kebutuhan pribadi
+              payoutAccountId: ACC-001
+              consent:
+                termsAccepted: true
+                creditCheckConsent: true
+                privacyNoticeVersion: '1.0'
+      responses:
+        '201':
+          description: Application draft created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /loan-applications/{applicationId}/documents/upload-url:
+    post:
+      tags: [Loan Applications]
+      summary: Request a pre-signed document upload URL
+      operationId: requestDocumentUploadUrl
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentUploadUrlRequest'
+            example:
+              documentType: KTP
+              fileName: ktp.jpg
+              contentType: image/jpeg
+              fileSizeBytes: 2048000
+      responses:
+        '201':
+          description: Temporary upload URL issued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentUploadUrlResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /loan-applications/{applicationId}/submit:
+    post:
+      tags: [Loan Applications]
+      summary: Submit a loan application for processing
+      operationId: submitLoanApplication
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '202':
+          description: Application accepted for asynchronous processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+              example:
+                status: success
+                message: Loan application accepted for processing
+                data:
+                  applicationId: LN-20261201-00001
+                  productCode: PL001
+                  requestedAmount: 10000000
+                  tenorMonths: 12
+                  status: SUBMITTED
+                  submittedAt: '2026-12-01T10:15:00+07:00'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /loan-applications/{applicationId}:
+    get:
+      tags: [Loan Applications]
+      summary: Get loan application details and current status
+      operationId: getLoanApplication
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Application retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+              example:
+                status: success
+                data:
+                  applicationId: LN-20261201-00001
+                  productCode: PL001
+                  requestedAmount: 10000000
+                  tenorMonths: 12
+                  status: UNDER_REVIEW
+                  statusDescription: Your application is being reviewed
+                  lastUpdatedAt: '2026-12-01T10:20:00+07:00'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /loan-applications/{applicationId}/accept-offer:
+    post:
+      tags: [Loan Applications]
+      summary: Accept an active loan offer
+      operationId: acceptLoanOffer
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptLoanOfferRequest'
+            example:
+              offerId: OFR-00001
+              termsVersion: '1.0'
+              consentAccepted: true
+      responses:
+        '202':
+          description: Offer acceptance received; booking/disbursement may continue asynchronously.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+              example:
+                status: success
+                message: Loan offer acceptance received
+                data:
+                  applicationId: LN-20261201-00001
+                  offerId: OFR-00001
+                  status: DISBURSEMENT_PROCESSING
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/BusinessValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OAuth 2.0 access token represented as a JWT Bearer token.
+
+  parameters:
+    ApplicationId:
+      name: applicationId
+      in: path
+      required: true
+      description: Unique loan application identifier.
+      schema:
+        type: string
+        minLength: 1
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique key used to prevent duplicate processing on retries.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Request correlation identifier for end-to-end tracing. The gateway may generate one if omitted.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+
+  responses:
+    BadRequest:
+      description: Request format or parameter is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Access token is missing, invalid, or expired.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Caller is not allowed to access this resource or operation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Resource was not found or is not accessible to the caller.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Duplicate request or resource state does not allow this operation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    BusinessValidationFailed:
+      description: Request is syntactically valid but violates a business rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalServerError:
+      description: Unexpected internal error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: A required downstream service is temporarily unavailable.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    ApiSuccessEnvelope:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          const: success
+        message:
+          type: string
+        data:
+          type: object
+
+    LoanProduct:
+      type: object
+      additionalProperties: false
+      required: [productCode, productName, minimumAmount, maximumAmount, availableTenors]
+      properties:
+        productCode:
+          type: string
+        productName:
+          type: string
+        minimumAmount:
+          type: integer
+          minimum: 1
+        maximumAmount:
+          type: integer
+          minimum: 1
+        availableTenors:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        currency:
+          type: string
+          const: IDR
+
+    LoanProductListResponse:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          const: success
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoanProduct'
+
+    LoanSimulation:
+      type: object
+      required: [productCode, principalAmount, tenorMonths, monthlyInstallment, totalRepayment, currency]
+      properties:
+        productCode:
+          type: string
+        principalAmount:
+          type: integer
+          minimum: 1
+        tenorMonths:
+          type: integer
+          minimum: 1
+        monthlyInstallment:
+          type: integer
+          minimum: 0
+        adminFee:
+          type: integer
+          minimum: 0
+        totalRepayment:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          const: IDR
+
+    LoanSimulationResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status:
+          type: string
+          const: success
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/LoanSimulation'
+
+    CreateLoanApplicationRequest:
+      type: object
+      additionalProperties: false
+      required: [productCode, requestedAmount, tenorMonths, purpose, consent]
+      properties:
+        productCode:
+          type: string
+          minLength: 1
+        requestedAmount:
+          type: integer
+          minimum: 1
+        tenorMonths:
+          type: integer
+          minimum: 1
+        purpose:
+          type: string
+          minLength: 1
+          maxLength: 500
+        payoutAccountId:
+          type: string
+          description: Identifier of a payout account registered to the authenticated customer.
+        consent:
+          $ref: '#/components/schemas/LoanConsent'
+
+    LoanConsent:
+      type: object
+      additionalProperties: false
+      required: [termsAccepted, creditCheckConsent, privacyNoticeVersion]
+      properties:
+        termsAccepted:
+          type: boolean
+          const: true
+        creditCheckConsent:
+          type: boolean
+          const: true
+        privacyNoticeVersion:
+          type: string
+          minLength: 1
+
+    DocumentUploadUrlRequest:
+      type: object
+      additionalProperties: false
+      required: [documentType, fileName, contentType, fileSizeBytes]
+      properties:
+        documentType:
+          type: string
+          enum: [KTP, PAYSLIP, BANK_STATEMENT, OTHER]
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, application/pdf]
+        fileSizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+
+    DocumentUploadUrl:
+      type: object
+      required: [documentId, uploadUrl, uploadMethod, expiresIn]
+      properties:
+        documentId:
+          type: string
+        uploadUrl:
+          type: string
+          format: uri
+          description: Short-lived pre-signed URL. Treat as a secret and do not log it.
+        uploadMethod:
+          type: string
+          enum: [PUT]
+        expiresIn:
+          type: integer
+          minimum: 1
+          description: URL lifetime in seconds.
+
+    DocumentUploadUrlResponse:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          const: success
+        data:
+          $ref: '#/components/schemas/DocumentUploadUrl'
+
+    LoanApplication:
+      type: object
+      required: [applicationId, productCode, requestedAmount, tenorMonths, status]
+      properties:
+        applicationId:
+          type: string
+        productCode:
+          type: string
+        requestedAmount:
+          type: integer
+        tenorMonths:
+          type: integer
+        status:
+          $ref: '#/components/schemas/LoanApplicationStatus'
+        statusDescription:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        submittedAt:
+          type: string
+          format: date-time
+        lastUpdatedAt:
+          type: string
+          format: date-time
+
+    LoanApplicationStatus:
+      type: string
+      enum:
+        - DRAFT
+        - SUBMITTED
+        - UNDER_REVIEW
+        - NEEDS_ADDITIONAL_INFO
+        - APPROVED
+        - REJECTED
+        - OFFER_ACCEPTED
+        - DISBURSEMENT_PROCESSING
+        - DISBURSED
+        - CANCELLED
+        - EXPIRED
+
+    LoanApplicationResponse:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          const: success
+        message:
+          type: string
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/LoanApplication'
+            - $ref: '#/components/schemas/OfferAcceptanceResult'
+
+    AcceptLoanOfferRequest:
+      type: object
+      additionalProperties: false
+      required: [offerId, termsVersion, consentAccepted]
+      properties:
+        offerId:
+          type: string
+          minLength: 1
+        termsVersion:
+          type: string
+          minLength: 1
+        consentAccepted:
+          type: boolean
+          const: true
+
+    OfferAcceptanceResult:
+      type: object
+      required: [applicationId, offerId, status]
+      properties:
+        applicationId:
+          type: string
+        offerId:
+          type: string
+        status:
+          type: string
+          enum: [DISBURSEMENT_PROCESSING, DISBURSED]
+
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+        traceId:
+          type: string
+
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string

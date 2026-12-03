@@ -1,0 +1,23 @@
+flowchart TB
+    A[Mobile Application] -->|HTTPS / REST API| B[API Gateway]
+    B -->|Authenticated request| C[SOA / Integration Layer]
+    C --> D[Loan Origination Service]
+    C --> E[KYC & Credit Scoring]
+    C --> F[Document Service]
+    C --> G[Notification Service]
+    D <--> E
+    D <--> F
+    D -->|Loan booking / disbursement| H[Core Banking System]
+    H -->|Transaction result| D
+    I[Kibana / Centralized Logging] -.-> C
+    I -.-> D
+    I -.-> H
+    J[Jenkins / CI-CD Pipeline] -.-> C
+    J -.-> D
+    K[Service Worker: confirm whether browser/PWA or backend worker] -.-> A
+    classDef client fill:#e8f1ff,stroke:#3568a8,color:#17365d;
+    classDef integration fill:#e8f5ed,stroke:#39845b,color:#174a2c;
+    classDef backend fill:#fff4df,stroke:#b47b25,color:#68440f;
+    class A client;
+    class B,C integration;
+    class D,E,F,G,H backend;
